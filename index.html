@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📚 Aprende a Leer con Baldi</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+  body { background: #1a1a2e; overflow: hidden; font-family: 'Press Start 2P', monospace; }
+  #gameContainer { width: 100vw; height: 100vh; position: relative; overflow: hidden; }
+  
+  /* ===== PIZARRA (Nivel 1) ===== */
+  .chalkboard { background: #2d5a27; background-image: radial-gradient(ellipse at 20% 50%, #3a7a32 0%, transparent 50%), radial-gradient(ellipse at 80% 20%, #255020 0%, transparent 50%), radial-gradient(ellipse at 50% 80%, #2a5525 0%, transparent 50%); border: 12px solid #5c3a1e; border-image: repeating-linear-gradient(45deg, #5c3a1e, #5c3a1e 5px, #4a2e15 5px, #4a2e15 10px) 12; box-shadow: inset 0 0 80px rgba(0,0,0,0.5), 0 0 30px rgba(0,0,0,0.8); position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 90%; max-width: 800px; height: 85%; border-radius: 8px; }
+  #hud { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); display: flex; gap: 30px; align-items: center; z-index: 10; background: rgba(0,0,0,0.6); padding: 10px 25px; border-radius: 15px; border: 2px solid #fff; }
+  .hud-item { color: #fff; font-size: 14px; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); display: flex; align-items: center; gap: 8px; }
+  .heart { font-size: 24px; filter: drop-shadow(0 0 5px rgba(255,0,0,0.8)); transition: all 0.3s; }
+  .heart.lost { filter: grayscale(1) brightness(0.5); transform: scale(0.8); }
+  #wordDisplay { position: absolute; top: 10%; left: 50%; transform: translateX(-50%); z-index: 10; text-align: center; }
+  #wordDisplay h1 { font-size: clamp(36px, 6vw, 64px); color: #fff; text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 0 0 20px rgba(255,255,255,0.3); letter-spacing: 8px; animation: wordPulse 2s ease-in-out infinite; }
+  @keyframes wordPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  #optionsContainer { position: absolute; top: 55%; left: 50%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; z-index: 10; width: 85%; max-width: 700px; }
+  .option-card { background: rgba(255,255,255,0.15); border: 3px solid rgba(255,255,255,0.4); border-radius: 15px; padding: 15px; cursor: pointer; transition: all 0.3s; display: flex; flex-direction: column; align-items: center; justify-content: center; aspect-ratio: 1; position: relative; overflow: hidden; }
+  .option-card:hover { background: rgba(255,255,255,0.3); transform: scale(1.08); border-color: #fff; box-shadow: 0 0 25px rgba(255,255,255,0.3); }
+  .option-card:active { transform: scale(0.95); }
+  .option-card img.option-img { width: 80%; height: 80%; object-fit: contain; filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5)); border-radius: 8px; background: rgba(255,255,255,0.9); padding: 5px; }
+  .option-card .emoji-fallback { font-size: clamp(50px, 10vw, 90px); filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5)); }
+  .option-card.correct { background: rgba(0,255,0,0.4) !important; border-color: #0f0 !important; animation: correctFlash 0.5s ease; }
+  .option-card.wrong { background: rgba(255,0,0,0.4) !important; border-color: #f00 !important; animation: wrongShake 0.5s ease; }
+  @keyframes correctFlash { 0%, 100% { box-shadow: 0 0 0 rgba(0,255,0,0); } 50% { box-shadow: 0 0 40px rgba(0,255,0,0.8); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-10px) rotate(-3deg); } 40% { transform: translateX(10px) rotate(3deg); } 60% { transform: translateX(-10px) rotate(-3deg); } 80% { transform: translateX(10px) rotate(3deg); } }
+  #baldiSlap { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 100; display: none; pointer-events: none; }
+  #baldiSlap.active { display: flex; align-items: center; justify-content: center; pointer-events: all; }
+  .slap-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,0,0,0.3); animation: slapFlash 0.5s ease; }
+  @keyframes slapFlash { 0% { opacity: 1; } 100% { opacity: 0; } }
+  .slap-text { position: absolute; top: 30%; left: 50%; transform: translate(-50%, -50%); font-size: clamp(40px, 10vw, 80px); color: #ff0; text-shadow: 4px 4px 0 #f00, -2px -2px 0 #f00; animation: slapTextAnim 0.8s ease; white-space: nowrap; z-index: 101; }
+  @keyframes slapTextAnim { 0% { transform: translate(-50%,-50%) scale(0) rotate(-30deg); } 50% { transform: translate(-50%,-50%) scale(1.5) rotate(10deg); } 100% { transform: translate(-50%,-50%) scale(1) rotate(0deg); } }
+  .baldi-character { width: 300px; height: 400px; position: absolute; bottom: 10%; left: 50%; transform: translateX(-50%); animation: baldiAppear 0.3s ease-out; }
+  @keyframes baldiAppear { 0% { transform: translateX(-50%) scale(0) rotate(-20deg); opacity: 0; } 60% { transform: translateX(-50%) scale(1.2) rotate(5deg); } 100% { transform: translateX(-50%) scale(1) rotate(0deg); opacity: 1; } }
+  #startScreen, #gameOverScreen, #winScreen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,0.85); transition: opacity 0.5s; }
+  #startScreen h1 { font-size: clamp(20px, 4vw, 40px); color: #0f0; text-shadow: 0 0 20px rgba(0,255,0,0.5); margin-bottom: 10px; text-align: center; line-height: 1.8; }
+  #startScreen h2 { font-size: clamp(12px, 2.5vw, 20px); color: #ff0; margin-bottom: 40px; text-align: center; line-height: 1.6; }
+  .btn-start { font-family: 'Press Start 2P', monospace; font-size: clamp(14px, 2.5vw, 22px); padding: 18px 45px; background: linear-gradient(180deg, #0a0, #060); color: #fff; border: 3px solid #0f0; border-radius: 10px; cursor: pointer; transition: all 0.3s; text-shadow: 2px 2px 0 #000; animation: btnPulse 1.5s ease-in-out infinite; }
+  .btn-start:hover { background: linear-gradient(180deg, #0c0, #080); transform: scale(1.1); box-shadow: 0 0 30px rgba(0,255,0,0.6); }
+  @keyframes btnPulse { 0%, 100% { box-shadow: 0 0 10px rgba(0,255,0,0.3); } 50% { box-shadow: 0 0 25px rgba(0,255,0,0.7); } }
+  #gameOverScreen h1 { font-size: clamp(24px, 5vw, 48px); color: #f00; text-shadow: 0 0 30px rgba(255,0,0,0.8); margin-bottom: 20px; text-align: center; line-height: 1.5; }
+  #gameOverScreen .score { font-size: clamp(14px, 2.5vw, 22px); color: #fff; margin-bottom: 30px; }
+  #gameOverScreen .btn-start { background: linear-gradient(180deg, #a00, #600); border-color: #f00; animation: btnPulseRed 1.5s ease-in-out infinite; }
+  @keyframes btnPulseRed { 0%, 100% { box-shadow: 0 0 10px rgba(255,0,0,0.3); } 50% { box-shadow: 0 0 25px rgba(255,0,0,0.7); } }
+  #winScreen h1 { font-size: clamp(20px, 4vw, 42px); color: #0f0; text-shadow: 0 0 30px rgba(0,255,0,0.8); margin-bottom: 20px; text-align: center; line-height: 1.6; }
+  #winScreen .btn-start { background: linear-gradient(180deg, #aa0, #660); border-color: #ff0; }
+  #scoreDisplay { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); z-index: 10; color: #fff; font-size: clamp(12px, 2vw, 18px); text-shadow: 2px 2px 4px rgba(0,0,0,0.8); background: rgba(0,0,0,0.5); padding: 8px 20px; border-radius: 10px; border: 2px solid rgba(255,255,255,0.3); }
+  #levelDisplay { position: absolute; top: 75px; left: 50%; transform: translateX(-50%); z-index: 10; color: #ff0; font-size: clamp(10px, 1.8vw, 14px); text-shadow: 2px 2px 4px rgba(0,0,0,0.8); }
+  #baldiAmbient { position: fixed; bottom: 10px; left: -100px; z-index: 5; font-size: 60px; animation: baldiWalk 12s linear infinite; opacity: 0.6; }
+  @keyframes baldiWalk { 0% { left: -100px; } 100% { left: calc(100vw + 100px); } }
+  .ruler { position: absolute; width: 80px; height: 15px; background: linear-gradient(90deg, #da5, #ca3, #da5); border: 1px solid #a83; border-radius: 2px; z-index: 102; animation: rulerSlap 0.4s ease-out; transform-origin: left center; }
+  @keyframes rulerSlap { 0% { transform: rotate(-90deg) translateX(-100px); opacity: 0; } 30% { transform: rotate(10deg) translateX(0); opacity: 1; } 100% { transform: rotate(0deg) translateX(50px); opacity: 0; } }
+  .particle { position: fixed; pointer-events: none; z-index: 99; animation: particleFly 1s ease-out forwards; }
+  @keyframes particleFly { 0% { opacity: 1; transform: translate(0,0) scale(1); } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0); } }
+  .star { position: fixed; pointer-events: none; z-index: 99; font-size: 30px; animation: starFloat 1.5s ease-out forwards; }
+  @keyframes starFloat { 0% { opacity: 1; transform: translateY(0) scale(0.5) rotate(0deg); } 100% { opacity: 0; transform: translateY(-100px) scale(1.5) rotate(360deg); } }
+
+  /* ===== ESTILOS NIVEL 2 (CABLES) ===== */
+  #level2Screen { position:fixed; top:0; left:0; width:100%; height:100%; z-index:40; background:rgba(26,26,46,0.95); display:none; }
+  #level2Hud { position:absolute; top:15px; left:50%; transform:translateX(-50%); display:flex; gap:20px; align-items:center; z-index:10; background:rgba(0,0,0,0.7); padding:10px 25px; border-radius:15px; border:2px solid #0af; }
+  .l2-hud-text { color:#0af; font-family:'Press Start 2P',monospace; font-size:12px; }
+  .l2-hud-lives { color:#fff; font-family:'Press Start 2P',monospace; font-size:14px; }
+  .l2-hud-matched { color:#ff0; font-family:'Press Start 2P',monospace; font-size:14px; }
+  .l2-instructions { position:absolute; top:75px; left:50%; transform:translateX(-50%); color:#aaa; font-family:'Press Start 2P',monospace; font-size:10px; text-align:center; z-index:10; width: 90%; }
+  #level2GameArea { position:absolute; top:115px; left:0; width:100%; height:calc(100% - 115px); display:flex; justify-content:space-between; align-items:center; padding:20px 40px; }
+  #l2WordsColumn { display:flex; flex-direction:column; gap:20px; z-index:5; width: 25%; align-items: center; }
+  #l2ImagesColumn { display:flex; flex-direction:column; gap:20px; z-index:5; width: 25%; align-items: center; }
+  #l2CableSvg { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:3; }
+  
+  .l2-word-btn { font-family:'Press Start 2P',monospace; font-size:clamp(10px, 2vw, 14px); padding:15px 10px; background:linear-gradient(180deg,#1a1a2e,#0d0d1a); color:#fff; border:2px solid #0af; border-radius:10px; cursor:pointer; transition:all 0.3s; width:100%; max-width:160px; text-align:center; position:relative; }
+  .l2-word-btn:hover:not(.matched) { background:linear-gradient(180deg,#2a2a4e,#1a1a3a); transform:scale(1.05); box-shadow:0 0 15px rgba(0,170,255,0.5); }
+  .l2-word-btn.selected { background:linear-gradient(180deg,#0055aa,#003377); border-color:#0ff; box-shadow:0 0 20px rgba(0,255,255,0.7); transform:scale(1.05); }
+  .l2-word-btn.matched { background:linear-gradient(180deg,#004400,#002200); border-color:#0f0; color:#0f0; cursor:default; opacity:0.7; }
+  
+  .l2-image-btn { width:100px; height:100px; background:linear-gradient(180deg,#1a1a2e,#0d0d1a); border:2px solid #0af; border-radius:15px; cursor:pointer; transition:all 0.3s; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative; }
+  .l2-image-btn:hover:not(.matched) { background:linear-gradient(180deg,#2a2a4e,#1a1a3a); transform:scale(1.05); box-shadow:0 0 15px rgba(0,170,255,0.5); }
+  .l2-image-btn.selected { background:linear-gradient(180deg,#0055aa,#003377); border-color:#0ff; box-shadow:0 0 20px rgba(0,255,255,0.7); }
+  .l2-image-btn.matched { background:linear-gradient(180deg,#004400,#002200); border-color:#0f0; cursor:default; opacity:0.7; }
+  .l2-image-btn img { width:90%; height:90%; object-fit:contain; pointer-events:none; }
+  .l2-image-btn .emoji-fallback { font-size:50px; pointer-events:none; }
+  
+  .l2-cable { stroke-width:6; stroke-linecap:round; fill:none; animation:cableDraw 0.4s ease forwards; }
+  .l2-cable.correct { stroke:#0f0; filter:drop-shadow(0 0 4px #0f0); }
+  .l2-cable.wrong { stroke:#f00; filter:drop-shadow(0 0 4px #f00); }
+  @keyframes cableDraw { from{stroke-dasharray:1000;stroke-dashoffset:1000;} to{stroke-dasharray:1000;stroke-dashoffset:0;} }
+  
+  .l2-connection-point { position:absolute; width:14px; height:14px; border-radius:50%; background:#0af; border:2px solid #fff; top:50%; transform:translateY(-50%); z-index:6; box-shadow:0 0 5px rgba(0,170,255,0.8); }
+  .l2-word-btn .l2-connection-point { right:-8px; }
+  .l2-image-btn .l2-connection-point { left:-8px; }
+  .matched .l2-connection-point { background:#0f0; border-color:#fff; box-shadow:0 0 5px #0f0; }
+
+  /* ===== ESTILOS NIVEL 3 (MEMORIA) ===== */
+  #memoryScreen { position:fixed; top:0; left:0; width:100%; height:100%; z-index:45; background:rgba(10,10,20,0.95); display:none; }
+  #memHud { position:absolute; top:15px; left:50%; transform:translateX(-50%); display:flex; gap:20px; align-items:center; z-index:10; background:rgba(0,0,0,0.7); padding:10px 25px; border-radius:15px; border:2px solid #d4a574; }
+  .mem-hud-text { color:#d4a574; font-family:'Press Start 2P',monospace; font-size:12px; }
+  .mem-hud-pairs { color:#fff; font-family:'Press Start 2P',monospace; font-size:14px; }
+  .mem-hud-moves { color:#ff0; font-family:'Press Start 2P',monospace; font-size:14px; }
+  
+  #memTable { position:absolute; top:115px; left:50%; transform:translateX(-50%); width:92%; max-width:850px; height:calc(100% - 140px); background:linear-gradient(135deg, #2d5a27, #1e3c1a, #2d5a27); border:12px solid #5c3a1e; border-radius:20px; box-shadow:inset 0 0 60px rgba(0,0,0,0.6), 0 0 30px rgba(0,0,0,0.8); display:flex; align-items:center; justify-content:center; padding:15px; }
+  #memGrid { display:grid; grid-template-columns:repeat(5, 1fr); gap:10px; width:100%; height:100%; perspective: 1000px; }
+  
+  .mem-card { position: relative; width: 100%; height: 100%; cursor: pointer; border-radius: 10px; }
+  .mem-card-inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s; transform-style: preserve-3d; border-radius: 10px; }
+  .mem-card.flipped .mem-card-inner { transform: rotateY(180deg); }
+  .mem-card.matched { pointer-events: none; }
+  .mem-card.matched .mem-card-front { border-color: #0f0; box-shadow: 0 0 15px rgba(0,255,0,0.8); background: rgba(255,255,255,1); }
+  
+  .mem-card-front, .mem-card-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 10px; display: flex; align-items: center; justify-content: center; border: 3px solid rgba(255,255,255,0.1); overflow: hidden; box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
+  
+  .mem-card-back { background: repeating-linear-gradient(45deg, #4a2e15, #4a2e15 10px, #6b4423 10px, #6b4423 20px); border: 2px solid #d4a574; }
+  .mem-card-back::after { content: '📚'; font-size: clamp(20px, 4vw, 40px); filter: drop-shadow(2px 2px 2px #000); }
+  
+  .mem-card-front { background: rgba(255,255,255,0.95); transform: rotateY(180deg); padding: 8px; }
+  .mem-card-front img { width: 90%; height: 90%; object-fit: contain; border-radius: 5px; }
+  .mem-card-front .emoji-fallback { font-size: clamp(30px, 5vw, 50px); }
+
+  @media (max-width: 600px) { 
+    #optionsContainer { grid-template-columns: repeat(3, 1fr); gap: 10px; width: 95%; } 
+    .option-card { padding: 8px; border-radius: 10px; } 
+    #hud { gap: 15px; padding: 8px 15px; } 
+    .hud-item { font-size: 11px; } 
+    .heart { font-size: 18px; } 
+    #memGrid { grid-template-columns: repeat(4, 1fr); gap: 6px; } /* 4 columnas en móvil para 20 cartas (5 filas) */
+    .l2-image-btn { width: 70px; height: 70px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 🔊 REPRODUCTOR SOUNDCLOUD -->
+<iframe id="sc-player" width="1" height="1" scrolling="no" frameborder="no" allow="autoplay"
+  src="https://w.soundcloud.com/player/?url=https://soundcloud.com/tekktakeoff/blurpy?si=4e72477a41ea41d9b53a72013ec422a3&utm_source=clipboard&utm_medium=text&utm_campaign=social_sharing&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&visual=false">
+</iframe>
+
+<!-- ==================== NIVEL 1: INTERFAZ ==================== -->
+<div id="gameContainer">
+  <div class="chalkboard"></div>
+  <div id="hud">
+    <div class="hud-item"><span>❤️</span><span id="livesDisplay"><span class="heart" id="h1">❤️</span><span class="heart" id="h2">❤️</span><span class="heart" id="h3">❤️</span></span></div>
+    <div class="hud-item">⭐ <span id="scoreHUD">0</span></div>
+  </div>
+  <div id="levelDisplay">📖 NIVEL 1</div>
+  <div id="wordDisplay"><h1 id="currentWord">GATO</h1></div>
+  <div id="optionsContainer"></div>
+  <div id="scoreDisplay">Puntos: <span id="scoreDisplay2">0</span> | Racha: <span id="streakDisplay">0</span> 🔥</div>
+  <div id="baldiAmbient">🧑‍🏫</div>
+  <div id="baldiSlap"><div class="slap-overlay"></div><div class="slap-text" id="slapText">¡SLAP!</div><div class="baldi-character" id="baldiChar"></div></div>
+  
+  <!-- PANTALLA INICIO -->
+  <div id="startScreen">
+    <h1>📚 APRENDE A LEER<br>CON BALDI 📚</h1>
+    <h2>🖐️ ¡Elige la imagen correcta!<br>📏 Si fallas... Baldi te dará con la regla 📏<br>❤️ Tienes 3 vidas</h2>
+    <button class="btn-start" onclick="startGame()">▶ JUGAR</button>
+  </div>
+
+  <!-- GAME OVER -->
+  <div id="gameOverScreen" style="display:none">
+    <h1>💀 ¡GAME OVER! 💀<br>Baldi te atrapó...</h1>
+    <div class="score">Puntos: <span id="finalScore">0</span></div>
+    <button class="btn-start" onclick="restartGame()">🔄 REINTENTAR</button>
+  </div>
+
+  <!-- WIN SCREEN -->
+  <div id="winScreen" style="display:none">
+    <h1>🏆 ¡JUEGO COMPLETADO! 🏆<br>¡Eres un genio!</h1>
+    <div class="score">Puntos Finales: <span id="winScore">0</span></div>
+    <button class="btn-start" onclick="restartGame()">🔄 JUGAR DE NUEVO</button>
+  </div>
+</div>
+
+<!-- ==================== NIVEL 2: INTERFAZ (CABLES) ==================== -->
+<div id="level2Screen">
+  <div id="level2Hud">
+    <div id="l2Title" class="l2-hud-text">🔌 NIVEL 2: CABLES</div>
+    <div class="l2-hud-lives">❤️ <span id="l2lives">3</span></div>
+    <div class="l2-hud-matched">🔗 <span id="l2matched">0</span>/4</div>
+  </div>
+  <div class="l2-instructions">Click en la PALABRA (izq) y luego en su IMAGEN (der)</div>
+  
+  <div id="level2GameArea">
+    <div id="l2WordsColumn"></div>
+    <svg id="l2CableSvg"></svg>
+    <div id="l2ImagesColumn"></div>
+  </div>
+</div>
+
+<!-- ==================== NIVEL 3: INTERFAZ (MEMORIA) ==================== -->
+<div id="memoryScreen">
+  <div id="memHud">
+    <div class="mem-hud-text">🧩 NIVEL 3: MEMORIA</div>
+    <div class="mem-hud-pairs">🃏 Pares: <span id="memFound">0</span>/10</div>
+    <div class="mem-hud-moves">🔄 Mov: <span id="memMoves">0</span></div>
+  </div>
+  <div style="position:absolute; top:75px; left:50%; transform:translateX(-50%); color:#aaa; font-family:'Press Start 2P',monospace; font-size:10px; text-align:center; z-index:10;">
+    Voltea 2 cartas. Si coinciden, se quedan. Si no, se ocultan.
+  </div>
+  <div id="memTable">
+    <div id="memGrid"></div>
+  </div>
+</div>
+
+<script>
+// ====================================================================
+// 🔊 SISTEMA DE AUDIO (SoundCloud + Efectos)
+// ====================================================================
+function playSoundCloud() {
+  const iframe = document.getElementById('sc-player');
+  if (iframe) iframe.src = iframe.src.replace('auto_play=false', 'auto_play=true');
+}
+
+let audioCtx = null;
+function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+
+function playSlapSound() {
+  initAudio(); const now = audioCtx.currentTime;
+  const bufferSize = audioCtx.sampleRate * 0.15; const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0); for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 3);
+  const noise = audioCtx.createBufferSource(); noise.buffer = buffer;
+  const noiseGain = audioCtx.createGain(); noiseGain.gain.setValueAtTime(0.8, now); noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+  const filter = audioCtx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 2000; filter.Q.value = 1;
+  noise.connect(filter); filter.connect(noiseGain); noiseGain.connect(audioCtx.destination); noise.start(now); noise.stop(now + 0.15);
+  const osc = audioCtx.createOscillator(); osc.type = 'square'; osc.frequency.setValueAtTime(800, now); osc.frequency.exponentialRampToValueAtTime(200, now + 0.3);
+  const oscGain = audioCtx.createGain(); oscGain.gain.setValueAtTime(0.3, now); oscGain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+  osc.connect(oscGain); oscGain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.3);
+}
+
+function playCorrectSound() {
+  initAudio(); const now = audioCtx.currentTime;
+  [523.25, 659.25, 783.99].forEach((freq, i) => { const osc = audioCtx.createOscillator(); osc.type = 'sine'; osc.frequency.value = freq;
+    const gain = audioCtx.createGain(); gain.gain.setValueAtTime(0, now + i * 0.1); gain.gain.linearRampToValueAtTime(0.3, now + i * 0.1 + 0.05); gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.1 + 0.3);
+    osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now + i * 0.1); osc.stop(now + i * 0.1 + 0.3); });
+}
+
+function playGameOverSound() {
+  initAudio(); const now = audioCtx.currentTime;
+  [392, 349.23, 329.63, 261.63].forEach((freq, i) => { const osc = audioCtx.createOscillator(); osc.type = 'sawtooth'; osc.frequency.value = freq;
+    const gain = audioCtx.createGain(); gain.gain.setValueAtTime(0.2, now + i * 0.3); gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.3 + 0.5);
+    osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now + i * 0.3); osc.stop(now + i * 0.3 + 0.5); });
+}
+
+let bgMusicInterval = null;
+function startBgMusic() { initAudio(); if (bgMusicInterval) return; const notes = [261.63, 293.66, 329.63, 349.23, 392, 349.23, 329.63, 293.66]; let noteIdx = 0;
+  bgMusicInterval = setInterval(() => { if (!audioCtx) return; const now = audioCtx.currentTime; const osc = audioCtx.createOscillator(); osc.type = 'triangle'; osc.frequency.value = notes[noteIdx % notes.length];
+    const gain = audioCtx.createGain(); gain.gain.setValueAtTime(0.06, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3); osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.35); noteIdx++; }, 400); }
+function stopBgMusic() { if (bgMusicInterval) { clearInterval(bgMusicInterval); bgMusicInterval = null; } }
+
+// ====================================================================
+// 🎮 NIVEL 1: LÓGICA
+// ====================================================================
+let lives = 3; let score = 0; let streak = 0; let currentQuestion = null; let questionIndex = 0; let gameActive = false; let questions = [];
+
+const allWords = [
+  {
+    word: "GATO",
+    correctUrl: "https://static.wikia.nocookie.net/mamarre-estudios-espanol/images/f/f9/Este_es_miguel-removebg-preview.png/revision/latest?cb=20200703025545&path-prefix=es",
+    options: [
+      { url: "https://static.wikia.nocookie.net/mamarre-estudios-espanol/images/f/f9/Este_es_miguel-removebg-preview.png/revision/latest?cb=20200703025545&path-prefix=es", emojiFallback: "🐱" },   // ✅ Gato
+      { url: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSqwpyTo3CB_ZwQf2hjy4m2TBcyFK6W5I4sIw&s", emojiFallback: "🐶" },   // ❌ Perro (cambia URL)
+      { url: "https://i.pinimg.com/236x/d3/33/21/d33321802f2eb5290a8650e9ea76bbd3.jpg", emojiFallback: "🐸" }    // ❌ Rana (cambia URL)
+    ]
+  },
+  {
+    word: "PERRO",
+    correctUrl: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTwWRH-oXGeRDRQxDcmt1EgAt-FzSg_qAQFBA&s",
+    options: [
+      { url: "https://i.redd.it/nc1y61wrianf1.jpeg", emojiFallback: "🐱" },
+      { url: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTwWRH-oXGeRDRQxDcmt1EgAt-FzSg_qAQFBA&s", emojiFallback: "🐶" },   // ✅
+      { url: "https://i.pinimg.com/originals/c9/52/80/c952802b3b1a21336f3f58231c150af3.png", emojiFallback: "🐭" }
+    ]
+  },
+  {
+    word: "MANZANA",
+    correctUrl: "https://img.freepik.com/psd-gratis/primer-plano-deliciosa-manzana_23-2151868338.jpg?semt=ais_hybrid&w=740&q=80",
+    options: [
+      { url: "https://img.freepik.com/psd-gratis/primer-plano-deliciosa-manzana_23-2151868338.jpg?semt=ais_hybrid&w=740&q=80", emojiFallback: "🍎" },   // ✅
+      { url: "https://thumbs.dreamstime.com/b/fruta-fea-13484432.jpg", emojiFallback: "🍊" },
+      { url: "https://preview.free3d.com/img/2013/09/2158612710382634161/iwqsla37.jpg", emojiFallback: "🍋" }
+    ]
+  },
+  {
+    word: "SOL",
+    correctUrl: "https://media.gq.com.mx/photos/63680d72beb15696f7935d70/master/pass/fotografia-sol-sonriendo-2857363.jpg",
+    options: [
+    
+      { url: "https://www.zeldadungeon.net/wp-content/uploads/2011/07/Moon.png", emojiFallback: "🌙" },
+      { url: "https://media.gq.com.mx/photos/63680d72beb15696f7935d70/master/pass/fotografia-sol-sonriendo-2857363.jpg", emojiFallback: "☀️" },   // ✅
+      { url: "https://spaceplace.nasa.gov/all-about-jupiter/sp/jupiter_turbulent-atmosphere.sp.jpg", emojiFallback: "⭐" }
+    ]
+  }
+  // === AGREGA MÁS PREGUNTAS COPIANDO EL FORMATO ===
+  // {
+  //   word: "PALABRA",
+  //   correctUrl: "https://tu-url-imagen.png",
+  //   options: [
+  //     { url: "https://url-correcta.png", emojiFallback: "✅" },
+  //     { url: "https://url-incorrecta1.png", emojiFallback: "❌" },
+  //     { url: "https://url-incorrecta2.png", emojiFallback: "❌" }
+  //   ]
+  // },
+];
+
+
+function shuffleArray(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function prepareQuestions() { const shuffled = shuffleArray(allWords); questions = shuffled.slice(0, 24); }
+
+function createImageElement(optionData, className) {
+  if (optionData.url && optionData.url.trim() !== '') {
+    const img = document.createElement('img'); img.src = optionData.url; img.alt = optionData.emojiFallback || ''; img.className = className;
+    img.onerror = function() { this.style.display = 'none'; const span = document.createElement('span'); span.className = 'emoji-fallback'; span.textContent = optionData.emojiFallback || '❓'; this.parentNode.appendChild(span); };
+    return img;
+  } else { const span = document.createElement('span'); span.className = 'emoji-fallback'; span.textContent = optionData.emojiFallback || '❓'; return span; }
+}
+
+function startGame() {
+  playSoundCloud(); initAudio();
+  lives = 3; score = 0; streak = 0; questionIndex = 0; gameActive = true;
+  updateHUD(); prepareQuestions();
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('gameOverScreen').style.display = 'none';
+  document.getElementById('winScreen').style.display = 'none';
+  startBgMusic(); loadQuestion();
+}
+
+function restartGame() { stopBgMusic(); document.getElementById('gameContainer').style.display='block'; document.getElementById('level2Screen').style.display='none'; document.getElementById('memoryScreen').style.display='none'; setTimeout(() => { startGame(); }, 300); }
+function updateHUD() {
+  document.getElementById('scoreHUD').textContent = score; document.getElementById('scoreDisplay2').textContent = score;
+  document.getElementById('streakDisplay').textContent = streak; 
+  document.getElementById('levelDisplay').textContent = `📖 NIVEL 1`;
+  for (let i = 1; i <= 3; i++) { const h = document.getElementById('h' + i); if (i > lives) h.classList.add('lost'); else h.classList.remove('lost'); }
+}
+
+function loadQuestion() {
+  if (questionIndex >= questions.length) { 
+    startLevel2(); return; 
+  }
+  currentQuestion = questions[questionIndex];
+  document.getElementById('currentWord').textContent = currentQuestion.word;
+  const shuffledOptions = shuffleArray(currentQuestion.options);
+  const container = document.getElementById('optionsContainer'); container.innerHTML = '';
+  shuffledOptions.forEach((opt) => { const card = document.createElement('div'); card.className = 'option-card'; const imgEl = createImageElement(opt, 'option-img'); card.appendChild(imgEl); card.onclick = () => checkAnswer(card, opt.url); container.appendChild(card); });
+}
+
+function checkAnswer(card, selectedUrl) {
+  if (!gameActive) return;
+  const correctUrl = currentQuestion.correctUrl;
+  const isCorrect = selectedUrl === correctUrl;
+  if (isCorrect) {
+    card.classList.add('correct'); playCorrectSound(); score += 10 + (streak * 2); streak++;
+    for (let i = 0; i < 5; i++) { setTimeout(() => { const star = document.createElement('div'); star.className = 'star'; star.textContent = ['⭐','✨','🌟'][Math.floor(Math.random()*3)]; star.style.left = (card.getBoundingClientRect().left+Math.random()*60)+'px'; star.style.top = (card.getBoundingClientRect().top+Math.random()*40)+'px'; document.body.appendChild(star); setTimeout(()=>star.remove(),1500); }, i*100); }
+    updateHUD(); questionIndex++; setTimeout(()=>{loadQuestion();},800);
+  } else {
+    card.classList.add('wrong'); lives--; streak=0; updateHUD(); playSlapSound(); showBaldiSlap();
+    for (let i = 0; i < 8; i++) { setTimeout(()=>{ const p = document.createElement('div'); p.className='particle'; p.textContent='💥'; p.style.left=(Math.random()*window.innerWidth)+'px'; p.style.top=(Math.random()*window.innerHeight)+'px'; p.style.setProperty('--tx',(Math.random()*200-100)+'px'); p.style.setProperty('--ty',(Math.random()*200-100)+'px'); document.body.appendChild(p); setTimeout(()=>p.remove(),1000); }, i*50); }
+    if (lives <= 0) setTimeout(()=>{gameOver();},1500); else setTimeout(()=>{loadQuestion();},1800);
+  }
+}
+
+function showBaldiSlap() {
+  const slap = document.getElementById('baldiSlap'); slap.classList.add('active');
+  const baldiChar = document.getElementById('baldiChar');
+  baldiChar.innerHTML = `<svg viewBox="0 0 200 300" width="250" height="375"><rect x="60" y="140" width="80" height="120" fill="#4a90d9" rx="5"/><rect x="55" y="140" width="90" height="15" fill="#4a90d9"/><rect x="30" y="150" width="35" height="15" fill="#4a90d9"/><rect x="135" y="150" width="35" height="15" fill="#4a90d9"/><rect x="160" y="130" width="8" height="80" fill="#da5" stroke="#a83" rx="1"/><line x1="160" y1="150" x2="168" y2="150" stroke="#a83" stroke-width="0.5"/><line x1="160" y1="170" x2="168" y2="170" stroke="#a83" stroke-width="0.5"/><line x1="160" y1="190" x2="168" y2="190" stroke="#a83" stroke-width="0.5"/><line x1="160" y1="210" x2="168" y2="210" stroke="#a83" stroke-width="0.5"/><rect x="70" y="255" width="20" height="40" fill="#333"/><rect x="110" y="255" width="20" height="40" fill="#333"/><ellipse cx="80" cy="298" rx="18" ry="8" fill="#555"/><ellipse cx="120" cy="298" rx="18" ry="8" fill="#555"/><ellipse cx="100" cy="90" rx="45" ry="50" fill="#f5d6a8"/><ellipse cx="100" cy="55" rx="30" ry="15" fill="#555"/><ellipse cx="75" cy="60" rx="12" ry="10" fill="#555"/><ellipse cx="125" cy="60" rx="12" ry="10" fill="#555"/><ellipse cx="82" cy="85" rx="8" ry="9" fill="white"/><ellipse cx="118" cy="85" rx="8" ry="9" fill="white"/><circle cx="82" cy="87" r="4" fill="#333"/><circle cx="118" cy="87" r="4" fill="#333"/><line x1="72" y1="72" x2="92" y2="76" stroke="#333" stroke-width="3"/><line x1="128" y1="72" x2="108" y2="76" stroke="#333" stroke-width="3"/><path d="M 80 110 Q 100 100 120 110" stroke="#333" stroke-width="3" fill="none"/><ellipse cx="100" cy="95" rx="4" ry="3" fill="#e0b88a"/></svg>`;
+  const texts = ["¡SLAP! 📏","¡INCORRECTO!","¡CON LA REGLA!","¡A ESTUDIAR!","¡SLAP SLAP!"];
+  document.getElementById('slapText').textContent = texts[Math.floor(Math.random()*texts.length)];
+  const ruler = document.createElement('div'); ruler.className='ruler'; ruler.style.top='40%'; ruler.style.left='30%'; document.getElementById('baldiSlap').appendChild(ruler); setTimeout(()=>ruler.remove(),500);
+  setTimeout(()=>{slap.classList.remove('active');baldiChar.innerHTML='';},1200);
+}
+
+function gameOver() { gameActive=false; stopBgMusic(); playGameOverSound(); document.getElementById('gameOverScreen').style.display='flex'; }
+
+// ====================================================================
+// 🔌 NIVELES DE CABLES (Nivel 2)
+// ====================================================================
+const wireLevels = [
+  { name: "NIVEL 2 - RONDA 1", pairs: [{word:"COCHE",img:"https://cdn-icons-png.flaticon.com/128/3061/3061341.png",emojiFallback:"🚗"},{word:"FLOR",img:"https://cdn-icons-png.flaticon.com/128/1164/1164586.png",emojiFallback:"🌸"},{word:"LIBRO",img:"https://cdn-icons-png.flaticon.com/128/3389/3389081.png",emojiFallback:"📚"},{word:"PELOTA",img:"https://cdn-icons-png.flaticon.com/128/1806/1806794.png",emojiFallback:"⚽"}] },
+  { name: "NIVEL 2 - RONDA 2", pairs: [{word:"CASA",img:"https://cdn-icons-png.flaticon.com/128/619/619129.png",emojiFallback:"🏠"},{word:"AVIÓN",img:"https://cdn-icons-png.flaticon.com/128/723/723955.png",emojiFallback:"✈️"},{word:"TREN",img:"https://cdn-icons-png.flaticon.com/128/3061/3061189.png",emojiFallback:"🚂"},{word:"BARCO",img:"https://cdn-icons-png.flaticon.com/128/3061/3061334.png",emojiFallback:"🚢"}] },
+];
+
+let currentWireLevelIdx = 0;
+let l2Lives = 3; let l2SelectedWord = null; let l2SelectedWordBtn = null; let l2MatchedCount = 0;
+
+function startLevel2() {
+  const levelData = wireLevels[currentWireLevelIdx];
+  document.getElementById('l2Title').textContent = '🔌 ' + levelData.name;
+  l2Lives = 3; l2SelectedWord = null; l2SelectedWordBtn = null; l2MatchedCount = 0;
+  document.getElementById('l2lives').textContent = l2Lives;
+  document.getElementById('l2matched').textContent = '0';
+  document.getElementById('l2CableSvg').innerHTML = '';
+
+  const wordsShuffled = [...levelData.pairs].sort(()=>Math.random()-0.5);
+  const imagesShuffled = [...levelData.pairs].sort(()=>Math.random()-0.5);
+
+  const wordsCol = document.getElementById('l2WordsColumn'); wordsCol.innerHTML = '';
+  wordsShuffled.forEach(pair => {
+    const btn = document.createElement('div'); btn.className='l2-word-btn'; btn.textContent=pair.word; btn.dataset.word=pair.word;
+    btn.innerHTML += '<div class="l2-connection-point"></div>';
+    btn.onclick = () => selectWord(btn, pair.word);
+    wordsCol.appendChild(btn);
+  });
+
+  const imagesCol = document.getElementById('l2ImagesColumn'); imagesCol.innerHTML = '';
+  imagesShuffled.forEach(pair => {
+    const btn = document.createElement('div'); btn.className='l2-image-btn'; btn.dataset.word=pair.word;
+    if(pair.image && pair.image.trim()!==''){
+      const img = document.createElement('img'); img.src=pair.image; 
+      img.onerror=function(){this.style.display='none';this.parentNode.innerHTML=`<span class="emoji-fallback">${pair.emojiFallback}</span>`;}
+      btn.appendChild(img);
+    } else { btn.innerHTML = `<span class="emoji-fallback">${pair.emojiFallback}</span>`; }
+    btn.innerHTML += '<div class="l2-connection-point"></div>';
+    btn.onclick = () => tryConnect(btn);
+    imagesCol.appendChild(btn);
+  });
+
+  document.getElementById('gameContainer').style.display = 'none';
+  document.getElementById('level2Screen').style.display = 'block';
+}
+
+function selectWord(btn, word) {
+  if(btn.classList.contains('matched')) return;
+  if(l2SelectedWordBtn) l2SelectedWordBtn.classList.remove('selected');
+  l2SelectedWord = word; l2SelectedWordBtn = btn; btn.classList.add('selected');
+}
+
+function tryConnect(imageBtn) {
+  if(imageBtn.classList.contains('matched')) return;
+  if(!l2SelectedWordBtn) return;
+
+  const selectedWord = l2SelectedWord;
+  const targetWord = imageBtn.dataset.word;
+
+  if(selectedWord === targetWord) {
+    drawCable(l2SelectedWordBtn, imageBtn, 'correct');
+    l2SelectedWordBtn.classList.remove('selected');
+    l2SelectedWordBtn.classList.add('matched');
+    imageBtn.classList.add('matched');
+    l2MatchedCount++; document.getElementById('l2matched').textContent = l2MatchedCount;
+    playCorrectSound();
+    l2SelectedWordBtn = null; l2SelectedWord = null;
+
+    if(l2MatchedCount === wireLevels[currentWireLevelIdx].pairs.length) {
+      setTimeout(()=>{
+        if (currentWireLevelIdx + 1 < wireLevels.length) {
+          alert("🎉 ¡" + wireLevels[currentWireLevelIdx].name + " COMPLETADO!");
+          currentWireLevelIdx++; 
+          startLevel2();
+        } else {
+          // TODAS LAS RONDAS DE CABLES TERMINADAS -> IR A MEMORIA
+          alert("🎉 ¡NIVEL 2 COMPLETADO!\nSiguiente: JUEGO DE MEMORIA");
+          document.getElementById('level2Screen').style.display = 'none';
+          startMemoryGame();
+        }
+      }, 800);
+    }
+  } else {
+    drawCable(l2SelectedWordBtn, imageBtn, 'wrong');
+    l2Lives--; document.getElementById('l2lives').textContent = l2Lives;
+    playSlapSound(); showBaldiSlap();
+    if(l2SelectedWordBtn) l2SelectedWordBtn.classList.remove('selected');
+    l2SelectedWordBtn = null; l2SelectedWord = null;
+    if(l2Lives <= 0) setTimeout(()=>{ alert("💀 GAME OVER"); gameOver(); document.getElementById('level2Screen').style.display='none'; }, 1500);
+  }
+}
+
+function drawCable(startEl, endEl, type) {
+  const svg = document.getElementById('l2CableSvg');
+  const svgRect = svg.getBoundingClientRect();
+  const sRect = startEl.getBoundingClientRect();
+  const eRect = endEl.getBoundingClientRect();
+  const x1 = sRect.right - svgRect.left; const y1 = (sRect.top + sRect.height/2) - svgRect.top;
+  const x2 = eRect.left - svgRect.left; const y2 = (eRect.top + eRect.height/2) - svgRect.top;
+  const path = document.createElementNS("http://www.w3.org/2000/svg","path");
+  path.setAttribute("d", `M ${x1} ${y1} C ${x1+Math.abs(x2-x1)*0.5} ${y1}, ${x2-Math.abs(x2-x1)*0.5} ${y2}, ${x2} ${y2}`);
+  path.setAttribute("class", `l2-cable ${type}`);
+  svg.appendChild(path);
+}
+
+// ====================================================================
+// 🧩 NIVEL 3: JUEGO DE MEMORIA (10 PARES)
+// ====================================================================
+const memoryPairs = [
+  { img: "https://cdn-icons-png.flaticon.com/128/616/616408.png", emoji: "🐱" },
+  { img: "https://cdn-icons-png.flaticon.com/128/3061/3061341.png", emoji: "🚗" },
+  { img: "https://cdn-icons-png.flaticon.com/128/1164/1164586.png", emoji: "🌸" },
+  { img: "https://cdn-icons-png.flaticon.com/128/3389/3389081.png", emoji: "📚" },
+  { img: "https://cdn-icons-png.flaticon.com/128/1806/1806794.png", emoji: "⚽" },
+  { img: "https://cdn-icons-png.flaticon.com/128/869/869869.png", emoji: "☀️" },
+  { img: "https://cdn-icons-png.flaticon.com/128/619/619129.png", emoji: "🏠" },
+  { img: "https://cdn-icons-png.flaticon.com/128/723/723955.png", emoji: "✈️" },
+  { img: "https://cdn-icons-png.flaticon.com/128/3595/3595458.png", emoji: "🍕" },
+  { img: "https://cdn-icons-png.flaticon.com/128/938/938096.png", emoji: "🍦" }
+];
+
+let memCards = [];
+let memFlippedCards = [];
+let memMatchedPairs = 0;
+let memMoves = 0;
+let memLocked = false;
+
+function startMemoryGame() {
+  memMatchedPairs = 0; memMoves = 0; memFlippedCards = []; memLocked = false;
+  document.getElementById('memFound').textContent = '0';
+  document.getElementById('memMoves').textContent = '0';
+  
+  memCards = [];
+  memoryPairs.forEach((pair, idx) => {
+    memCards.push({ id: idx, pairId: idx, img: pair.img, emoji: pair.emoji });
+    memCards.push({ id: idx + '_dup', pairId: idx, img: pair.img, emoji: pair.emoji });
+  });
+  memCards = memCards.sort(() => Math.random() - 0.5);
+  
+  const grid = document.getElementById('memGrid'); grid.innerHTML = '';
+  memCards.forEach((card) => {
+    const el = document.createElement('div'); el.className = 'mem-card'; el.dataset.pairId = card.pairId;
+    el.innerHTML = `
+      <div class="mem-card-inner">
+        <div class="mem-card-back"></div>
+        <div class="mem-card-front">
+          ${card.img ? `<img src="${card.img}" onerror="this.style.display='none';this.parentNode.innerHTML='<span class=\\'emoji-fallback\\'>${card.emoji}</span>'">` : `<span class="emoji-fallback">${card.emoji}</span>`}
+        </div>
+      </div>
+    `;
+    el.onclick = () => flipCard(el, card);
+    grid.appendChild(el);
+  });
+  
+  document.getElementById('memoryScreen').style.display = 'block';
+}
+
+function flipCard(el, card) {
+  if (memLocked) return;
+  if (el.classList.contains('flipped') || el.classList.contains('matched')) return;
+  if (memFlippedCards.length >= 2) return;
+  
+  el.classList.add('flipped');
+  memFlippedCards.push({ el, card });
+  
+  if (memFlippedCards.length === 2) {
+    memMoves++; document.getElementById('memMoves').textContent = memMoves;
+    memLocked = true;
+    const [first, second] = memFlippedCards;
+    
+    if (first.card.pairId === second.card.pairId) {
+      setTimeout(() => {
+        first.el.classList.add('matched');
+        second.el.classList.add('matched');
+        memMatchedPairs++;
+        document.getElementById('memFound').textContent = memMatchedPairs;
+        playCorrectSound();
+        memFlippedCards = []; memLocked = false;
+        if (memMatchedPairs === memoryPairs.length) {
+          setTimeout(() => {
+            document.getElementById('memoryScreen').style.display = 'none';
+            document.getElementById('gameContainer').style.display = 'block';
+            document.getElementById('winScreen').style.display = 'flex';
+            playGameOverSound(); // Reuso de sonido final o uno nuevo
+          }, 800);
+        }
+      }, 500);
+    } else {
+      setTimeout(() => {
+        first.el.classList.remove('flipped');
+        second.el.classList.remove('flipped');
+        memFlippedCards = []; memLocked = false;
+      }, 1000);
+    }
+  }
+}
+
+// Keyboard Support (Nivel 1)
+document.addEventListener('keydown', (e)=>{if(!gameActive||!currentQuestion)return;const cards=document.querySelectorAll('.option-card');const key=parseInt(e.key);if(key>=1&&key<=3&&cards[key-1])cards[key-1].click();});
+document.addEventListener('contextmenu', e=>e.preventDefault());
+</script>
+</body>
+</html>
